@@ -66,6 +66,8 @@ const linkedFGProps = Object.assign(...[
   'linkDirectionalParticleColor',
   'linkDirectionalParticleResolution',
   'linkDirectionalParticleThreeObject',
+  'optimizeNodeRendering',
+  'optimizeLinkRendering',
   'forceEngine',
   'd3AlphaDecay',
   'd3VelocityDecay',
@@ -375,58 +377,53 @@ export default Kapsule({
         const isNode = o => o.__graphObjType === 'node';
         return isNode(bObj) - isNode(aObj);
       })
-      .tooltipContent(obj => {
+      .tooltipContent((obj, intersection) => {
         const graphObj = getGraphObj(obj);
-        return graphObj ? accessorFn(state[`${graphObj.__graphObjType}Label`])(graphObj.__data) || '' : '';
+        return graphObj ? accessorFn(state[`${graphObj.__graphObjType}Label`])(state.forceGraph.getIntersectionData(intersection)) || '' : '';
       })
       .hoverDuringDrag(false)
-      .onHover(obj => {
+      .onHover((obj, _, intersection) => {
         // Update tooltip and trigger onHover events
         const hoverObj = getGraphObj(obj);
+        const hoverD = intersection && state.forceGraph.getIntersectionData(intersection);
+        const prevD = state.hoverD;
+        if (hoverD === prevD) return;
 
-        if (hoverObj !== state.hoverObj) {
-          const prevObjType = state.hoverObj ? state.hoverObj.__graphObjType : null;
-          const prevObjData = state.hoverObj ? state.hoverObj.__data : null;
-          const objType = hoverObj ? hoverObj.__graphObjType : null;
-          const objData = hoverObj ? hoverObj.__data : null;
-          if (prevObjType && prevObjType !== objType) {
-            // Hover out
-            const fn = state[`on${prevObjType === 'node' ? 'Node' : 'Link'}Hover`];
-            fn && fn(null, prevObjData);
-          }
-          if (objType) {
-            // Hover in
-            const fn = state[`on${objType === 'node' ? 'Node' : 'Link'}Hover`];
-            fn && fn(objData, prevObjType === objType ? prevObjData : null);
-          }
-
-          // set pointer if hovered object is clickable
-          renderer.domElement.classList[
-            ((hoverObj && state[`on${objType === 'node' ? 'Node' : 'Link'}Click`]) || (!hoverObj && state.onBackgroundClick)) &&
-            accessorFn(state.showPointerCursor)(objData) ? 'add' : 'remove'
-          ]('clickable');
-
-          state.hoverObj = hoverObj;
+        const hoverObjType = hoverObj?.__graphObjType;
+        const prevObjType = state.hoverObjType;
+        if (prevObjType && prevObjType !== hoverObjType) {
+          // Hover out
+          state[`on${prevObjType === 'node' ? 'Node' : 'Link'}Hover`]?.(null, prevD);
         }
+        if (hoverObjType) {
+          // Hover in
+          state[`on${hoverObjType === 'node' ? 'Node' : 'Link'}Hover`]?.(hoverD, prevObjType === hoverObjType ? prevD : null);
+        }
+
+        // set pointer if hovered object is clickable
+        renderer.domElement.classList[
+          ((hoverD && state[`on${hoverObjType === 'node' ? 'Node' : 'Link'}Click`]) || (!hoverD && state.onBackgroundClick)) && accessorFn(state.showPointerCursor)(hoverD) ? 'add' : 'remove'
+        ]('clickable');
+
+        state.hoverD = hoverD;
+        state.hoverObjType = hoverObjType;
       })
       .clickAfterDrag(false)
-      .onClick((obj, ev) => {
+      .onClick((obj, ev, intersection) => {
         const graphObj = getGraphObj(obj);
         if (graphObj) {
-          const fn = state[`on${graphObj.__graphObjType === 'node' ? 'Node' : 'Link'}Click`];
-          fn && fn(graphObj.__data, ev);
+          state[`on${graphObj.__graphObjType === 'node' ? 'Node' : 'Link'}Click`]?.(state.forceGraph.getIntersectionData(intersection), ev);
         } else {
-          state.onBackgroundClick && state.onBackgroundClick(ev);
+          state.onBackgroundClick?.(ev);
         }
       })
-      .onRightClick((obj, ev) => {
+      .onRightClick((obj, ev, intersection) => {
         // Handle right-click events
         const graphObj = getGraphObj(obj);
         if (graphObj) {
-          const fn = state[`on${graphObj.__graphObjType === 'node' ? 'Node' : 'Link'}RightClick`];
-          fn && fn(graphObj.__data, ev);
+          state[`on${graphObj.__graphObjType === 'node' ? 'Node' : 'Link'}RightClick`]?.(state.forceGraph.getIntersectionData(intersection), ev);
         } else {
-          state.onBackgroundRightClick && state.onBackgroundRightClick(ev);
+          state.onBackgroundRightClick?.(ev);
         }
       });
 
