@@ -10,12 +10,33 @@
   <div id="3d-graph"></div>
 
   <script>
-    const elem = document.getElementById('3d-graph');
+    fetch('../datasets/mplate.mtx').then(res => res.text()).then(mtxData => {
+      let nodeSet = new Set();
 
-    const Graph = new ForceGraph3D(elem)
-      .jsonUrl('../datasets/blocks.json')
-      .nodeAutoColorBy('user')
-      .nodeLabel(node => `${node.user}: ${node.description}`)
-      .onNodeClick(node => window.open(`https://bl.ocks.org/${node.user}/${node.id}`, '_blank'));
+      const pairs = mtxData.split('\n')
+        .slice(14, -1)
+        .map(d => d.split(' '));
+
+      pairs.forEach(d => {
+        nodeSet.add(d[0]);
+        nodeSet.add(d[1]);
+      });
+
+      const nodes = Array.from(nodeSet).map(d => ({ id: d }));
+      const links = pairs.filter(d => d[0] !== d[1])
+        .map(d => ({ source: d[0], target: d[1] }));
+
+      const Graph = new ForceGraph3D(document.getElementById('3d-graph'))
+        .graphData({ nodes, links })
+        .d3AlphaDecay(0.001)
+        .d3VelocityDecay(0.1)
+        .nodeRelSize(5)
+        .linkOpacity(0.05)
+        .optimizeNodeRendering(true)
+        .optimizeLinkRendering(true)
+        .cameraPosition({ x: 9000, z: 0 });
+
+      Graph.d3Force('charge').theta(2); // improve performance with Barnes-Hut optimization
+    });
   </script>
 </body>
