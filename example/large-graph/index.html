@@ -27,7 +27,6 @@
         .map(d => ({ source: d[0], target: d[1] }));
 
       const Graph = new ForceGraph3D(document.getElementById('3d-graph'))
-        .graphData({ nodes, links })
         .d3AlphaDecay(0.001)
         .d3VelocityDecay(0.1)
         .nodeRelSize(5)
@@ -35,7 +34,8 @@
         .optimizeNodeRendering(true)
         .optimizeLinkRendering(true)
         .nodeResolution(5)
-        .cameraPosition({ x: 9000, z: 0 });
+        .cameraPosition({ x: 9000, z: 0 })
+        .graphData({ nodes, links });
 
       Graph.d3Force('charge').theta(2); // improve performance with Barnes-Hut optimization
     });
