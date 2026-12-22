@@ -61,8 +61,8 @@
     "@rollup/plugin-terser": "^1.1.0",
     "@typescript/typescript6": "^6.0.2",
     "postcss": "^8.5.35",
-    "rimraf": "^6.1.5",
-    "rollup": "^5.1.0",
+    "rimraf": "^6.1.6",
+    "rollup": "^5.2.1",
     "rollup-plugin-dts": "^6.5.1",
     "rollup-plugin-postcss": "^4.0.2",
     "typescript": "^7.1.2"
