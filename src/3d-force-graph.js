@@ -377,60 +377,93 @@ export default Kapsule({
         const isNode = o => o.__graphObjType === 'node';
         return isNode(bObj) - isNode(aObj);
       })
-      .tooltipContent((obj, intersection) => {
-        const graphObj = getGraphObj(obj);
-        return graphObj ? accessorFn(state[`${graphObj.__graphObjType}Label`])(state.forceGraph.getIntersectionData(intersection)) || '' : '';
-      })
       .hoverDuringDrag(false)
-      .onHover((obj, _, intersection) => {
-        // Update tooltip and trigger onHover events
-        const hoverObj = getGraphObj(obj);
-        const hoverD = intersection && state.forceGraph.getIntersectionData(intersection);
-        const prevD = state.hoverD;
-        if (hoverD === prevD) return;
-
-        const hoverObjType = hoverObj?.__graphObjType;
-        const prevObjType = state.hoverObjType;
-        if (prevObjType && prevObjType !== hoverObjType) {
-          // Hover out
-          state[`on${prevObjType === 'node' ? 'Node' : 'Link'}Hover`]?.(null, prevD);
-        }
-        if (hoverObjType) {
-          // Hover in
-          state[`on${hoverObjType === 'node' ? 'Node' : 'Link'}Hover`]?.(hoverD, prevObjType === hoverObjType ? prevD : null);
-        }
-
-        // set pointer if hovered object is clickable
-        renderer.domElement.classList[
-          ((hoverD && state[`on${hoverObjType === 'node' ? 'Node' : 'Link'}Click`]) || (!hoverD && state.onBackgroundClick)) && accessorFn(state.showPointerCursor)(hoverD) ? 'add' : 'remove'
-        ]('clickable');
-
-        state.hoverD = hoverD;
-        state.hoverObjType = hoverObjType;
-      })
-      .clickAfterDrag(false)
-      .onClick((obj, ev, intersection) => {
-        const graphObj = getGraphObj(obj);
-        if (graphObj) {
-          state[`on${graphObj.__graphObjType === 'node' ? 'Node' : 'Link'}Click`]?.(state.forceGraph.getIntersectionData(intersection), ev);
-        } else {
-          state.onBackgroundClick?.(ev);
-        }
-      })
-      .onRightClick((obj, ev, intersection) => {
-        // Handle right-click events
-        const graphObj = getGraphObj(obj);
-        if (graphObj) {
-          state[`on${graphObj.__graphObjType === 'node' ? 'Node' : 'Link'}RightClick`]?.(state.forceGraph.getIntersectionData(intersection), ev);
-        } else {
-          state.onBackgroundRightClick?.(ev);
-        }
-      });
+      .clickAfterDrag(false);
 
     //
 
     // Kick-off renderer
     this._animationCycle();
+  },
+
+  update(state, changedProps) {
+    const hasAnyPropChanged = propList => propList.some(p => changedProps.hasOwnProperty(p));
+
+    if (hasAnyPropChanged(['graphData','nodeLabel', 'linkLabel'])) {
+      const nodeAccessor = accessorFn(state.nodeLabel);
+      const linkAccessor = accessorFn(state.linkLabel);
+
+      state.renderObjs.tooltipContent(!(state.nodeLabel && state.graphData.nodes.some(nodeAccessor)) && !(state.linkLabel && state.graphData.links.some(linkAccessor))
+        ? null
+        : (obj, intersection) => {
+          const graphObj = getGraphObj(obj);
+          return graphObj?.__graphObjType ? (graphObj.__graphObjType === 'node' ? nodeAccessor : linkAccessor)(state.forceGraph.getIntersectionData(intersection)) || '' : '';
+        })
+    }
+
+    if (hasAnyPropChanged([
+      'onNodeHover',
+      'onLinkHover',
+      'onNodeClick',
+      'onLinkClick',
+      'onBackgroundClick'
+    ])) {
+      state.renderObjs.onHover(!state.onNodeHover && !state.onLinkHover && !state.onNodeClick && !state.onLinkClick && !state.onBackgroundClick
+        ? null
+        : (obj, _, intersection) => {
+          // Update tooltip and trigger onHover events
+          const hoverObj = getGraphObj(obj);
+          const hoverD = intersection && state.forceGraph.getIntersectionData(intersection);
+          const prevD = state.hoverD;
+          if (hoverD === prevD) return;
+
+          const hoverObjType = hoverObj?.__graphObjType;
+          const prevObjType = state.hoverObjType;
+          if (prevObjType && prevObjType !== hoverObjType) {
+            // Hover out
+            state[`on${prevObjType === 'node' ? 'Node' : 'Link'}Hover`]?.(null, prevD);
+          }
+          if (hoverObjType) {
+            // Hover in
+            state[`on${hoverObjType === 'node' ? 'Node' : 'Link'}Hover`]?.(hoverD, prevObjType === hoverObjType ? prevD : null);
+          }
+
+          // set pointer if hovered object is clickable
+          state.renderObjs.renderer().domElement.classList[
+            ((hoverD && state[`on${hoverObjType === 'node' ? 'Node' : 'Link'}Click`]) || (!hoverD && state.onBackgroundClick)) && accessorFn(state.showPointerCursor)(hoverD) ? 'add' : 'remove'
+            ]('clickable');
+
+          state.hoverD = hoverD;
+          state.hoverObjType = hoverObjType;
+        });
+    }
+
+    if (hasAnyPropChanged(['onNodeClick', 'onLinkClick', 'onBackgroundClick'])) {
+      state.renderObjs.onClick(!state.onNodeClick && !state.onLinkClick && !state.onBackgroundClick
+        ? null
+        : (obj, ev, intersection) => {
+          const graphObj = getGraphObj(obj);
+          if (graphObj) {
+            state[`on${graphObj.__graphObjType === 'node' ? 'Node' : 'Link'}Click`]?.(state.forceGraph.getIntersectionData(intersection), ev);
+          } else {
+            state.onBackgroundClick?.(ev);
+          }
+        });
+    }
+
+    if (hasAnyPropChanged(['onNodeRightClick', 'onLinkRightClick', 'onBackgroundRightClick'])) {
+      state.renderObjs.onRightClick(!state.onNodeRightClick && !state.onLinkRightClick && !state.onBackgroundRightClick
+        ? null
+        : (obj, ev, intersection) => {
+          // Handle right-click events
+          const graphObj = getGraphObj(obj);
+          if (graphObj) {
+            state[`on${graphObj.__graphObjType === 'node' ? 'Node' : 'Link'}RightClick`]?.(state.forceGraph.getIntersectionData(intersection), ev);
+          } else {
+            state.onBackgroundRightClick?.(ev);
+          }
+        });
+    }
   }
 });
 
