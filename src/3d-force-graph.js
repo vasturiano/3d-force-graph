@@ -24,7 +24,6 @@ const CAMERA_DISTANCE2NODES_FACTOR = 170;
 const bindFG = linkKapsule('forceGraph', ThreeForceGraph);
 const linkedFGProps = Object.assign(...[
   'jsonUrl',
-  'graphData',
   'numDimensions',
   'dagMode',
   'dagLevelDistance',
@@ -113,6 +112,7 @@ const linkedRenderObjsMethods = Object.assign(
 export default Kapsule({
 
   props: {
+    graphData: { default: { nodes: [], links: [] }, onChange(data, state) { state.forceGraph.graphData(data) }},
     nodeLabel: { default: 'name', triggerUpdate: false },
     linkLabel: { default: 'name', triggerUpdate: false },
     linkHoverPrecision: { default: 1, onChange: (p, state) => state.renderObjs.lineHoverPrecision(p), triggerUpdate: false },
@@ -235,11 +235,8 @@ export default Kapsule({
       .onLoading(() => { infoElem.textContent = 'Loading...' })
       .onFinishLoading(() => { infoElem.textContent = '' })
       .onUpdate(() => {
-        if (state.graphData !== state.forceGraph.graphData()) {
-          // sync graph data structures
-          this.graphData(state.forceGraph.graphData());
-          state._rerender();
-        }
+        // sync graph data structures
+        if (state.graphData !== state.forceGraph.graphData()) this.graphData(state.forceGraph.graphData());
 
         // re-aim camera, if still in default position (not user modified)
         if (camera.position.x === 0 && camera.position.y === 0 && camera.position.z === state.lastSetCameraZ && state.graphData.nodes.length) {
