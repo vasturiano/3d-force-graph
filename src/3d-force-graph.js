@@ -235,8 +235,11 @@ export default Kapsule({
       .onLoading(() => { infoElem.textContent = 'Loading...' })
       .onFinishLoading(() => { infoElem.textContent = '' })
       .onUpdate(() => {
-        // sync graph data structures
-        state.graphData = state.forceGraph.graphData();
+        if (state.graphData !== state.forceGraph.graphData()) {
+          // sync graph data structures
+          this.graphData(state.forceGraph.graphData());
+          state._rerender();
+        }
 
         // re-aim camera, if still in default position (not user modified)
         if (camera.position.x === 0 && camera.position.y === 0 && camera.position.z === state.lastSetCameraZ && state.graphData.nodes.length) {
@@ -398,7 +401,7 @@ export default Kapsule({
         : (obj, intersection) => {
           const graphObj = getGraphObj(obj);
           return graphObj?.__graphObjType ? (graphObj.__graphObjType === 'node' ? nodeAccessor : linkAccessor)(state.forceGraph.getIntersectionData(intersection)) || '' : '';
-        })
+        });
     }
 
     if (hasAnyPropChanged([
