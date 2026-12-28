@@ -93,7 +93,8 @@ const linkedRenderObjsProps = Object.assign(...[
   'height',
   'backgroundColor',
   'showNavInfo',
-  'enablePointerInteraction'
+  'enablePointerInteraction',
+  'pointerRaycasterThrottleMs'
 ].map(p => ({ [p]: bindRenderObjs.linkProp(p)})));
 const linkedRenderObjsMethods = Object.assign(
   ...[

@@ -56,6 +56,8 @@ interface ForceGraph3DGenericInstance<ChainableInstance, N extends NodeObject = 
   showPointerCursor(objAccessor: ObjAccessor<boolean, N | L>): ChainableInstance;
   enablePointerInteraction(): boolean;
   enablePointerInteraction(enable: boolean): ChainableInstance;
+  pointerRaycasterThrottleMs(): number;
+  pointerRaycasterThrottleMs(ms: number): ChainableInstance;
   enableNodeDrag(): boolean;
   enableNodeDrag(enable: boolean): ChainableInstance;
   enableNavigationControls(): boolean;
